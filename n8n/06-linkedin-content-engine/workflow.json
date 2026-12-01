@@ -1,0 +1,428 @@
+{
+  "name": "06 · Daily LinkedIn Content Engine with Human Approval",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## LinkedIn Content Engine\nEvery weekday at 8am: pull fresh industry news from RSS, Gemini picks the story your audience cares about and drafts a post in your voice. You get an email with **Approve / Decline** buttons; approved posts are published to LinkedIn and every draft is kept in a content sheet.\n\n**Setup:** RSS URL, Gemini, Gmail, Sheets (`Content`), LinkedIn.",
+        "height": 300,
+        "width": 560,
+        "color": 4
+      },
+      "id": "ec57b332-f1ad-5c13-a7a6-ad8d880dd299",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "15db4904-c9d1-5326-ae0c-ba27daa2c730",
+      "name": "Weekdays 8am",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://news.google.com/rss/search?q=AI+automation+small+business&hl=en-US&gl=US&ceid=US:en",
+        "options": {}
+      },
+      "id": "4abaa0c3-2e28-5c27-bc35-c9e051df0ee6",
+      "name": "Read Industry News",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Newest first, de-duplicated by title, compact text for the model.\nconst seen = new Set();\nconst items = $input.all().map(i => i.json)\n  .filter(a => a.title && !seen.has(a.title) && seen.add(a.title))\n  .sort((a, b) => new Date(b.isoDate || b.pubDate) - new Date(a.isoDate || a.pubDate))\n  .slice(0, 8);\nreturn [{ json: { stories: items.map((a, i) => `${i + 1}. ${a.title} | ${a.link}`).join('\\n') } }];"
+      },
+      "id": "170d2fe2-f984-5829-9ef7-40d8b7ee4aec",
+      "name": "Latest 8 Stories",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Today's stories:\n{{ $json.stories }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You ghost-write LinkedIn posts for an AI automation engineer who helps small businesses and e-commerce brands. Pick the ONE story most useful to business owners. Write a post: strong first line (no clickbait), 3 short paragraphs, one concrete takeaway they can apply this week, a question at the end, max 1,100 characters, max 3 hashtags, no emojis at the start of lines, no 'In today's fast-paced world'."
+            }
+          ]
+        },
+        "hasOutputParser": true
+      },
+      "id": "7f4b540b-429a-5cef-8e64-33f69000faf0",
+      "name": "Write Post",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.8
+        }
+      },
+      "id": "db3e3a39-4c2a-553d-a5f2-23a89322adbd",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        580,
+        220
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_ME",
+          "name": "Google Gemini (free tier)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n  \"story_title\": \"...\",\n  \"source_url\": \"https://...\",\n  \"post\": \"...\",\n  \"alt_hooks\": [\n    \"...\",\n    \"...\"\n  ]\n}",
+        "autoFix": false
+      },
+      "id": "2f175346-b082-5619-987e-1480e99090af",
+      "name": "Post JSON",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        760,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Content"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $today.toISODate() }}",
+            "story": "={{ $json.output.story_title }}",
+            "source": "={{ $json.output.source_url }}",
+            "post": "={{ $json.output.post }}",
+            "status": "Pending approval"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "date",
+              "displayName": "date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "story",
+              "displayName": "story",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "post",
+              "displayName": "post",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "24b495c5-5bc2-50b1-9d22-bf5f1030d7c4",
+      "name": "Save Draft to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        900,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "REPLACE_ME@yourcompany.com",
+        "subject": "=Approve today's LinkedIn post? ({{ $('Write Post').item.json.output.story_title }})",
+        "message": "={{ $('Write Post').item.json.output.post }}\n\nSource: {{ $('Write Post').item.json.output.source_url }}",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 8,
+              "resumeUnit": "hours"
+            }
+          }
+        }
+      },
+      "id": "a54e5145-090a-5cc3-af6c-8d3699ed7957",
+      "name": "Ask for Approval",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1120,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "3b24c619-9c53-5dee-9bb6-f86cd5992a5c",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1340,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "person": "REPLACE_WITH_LINKEDIN_PERSON_ID",
+        "text": "={{ $('Write Post').item.json.output.post }}",
+        "additionalFields": {}
+      },
+      "id": "ae30f0e9-4b32-5ae4-ab9d-c374c70bd591",
+      "name": "Publish to LinkedIn",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        -80
+      ],
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "LinkedIn"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekdays 8am": {
+      "main": [
+        [
+          {
+            "node": "Read Industry News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Industry News": {
+      "main": [
+        [
+          {
+            "node": "Latest 8 Stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Latest 8 Stories": {
+      "main": [
+        [
+          {
+            "node": "Write Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Write Post",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post JSON": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Write Post",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Post": {
+      "main": [
+        [
+          {
+            "node": "Save Draft to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Draft to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Ask for Approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for Approval": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Publish to LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "portfolio"
+    },
+    {
+      "name": "marketing"
+    },
+    {
+      "name": "social"
+    },
+    {
+      "name": "ai"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

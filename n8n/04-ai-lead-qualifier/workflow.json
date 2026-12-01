@@ -1,0 +1,513 @@
+{
+  "name": "04 · AI Lead Qualifier & Instant Follow-up",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## AI Lead Qualifier\nA website enquiry form feeds Gemini, which scores the lead 0-100, tags it Hot / Warm / Cold, writes a one-line summary and a personal reply. Every lead lands in the CRM sheet; Hot leads ping sales on Slack and get a reply with a booking link within seconds.\n\n**Setup:** Gemini, Sheets (`Leads`), Slack, Gmail. Change the booking link in *Reply to Lead*.",
+        "height": 300,
+        "width": 560,
+        "color": 4
+      },
+      "id": "d8463ef1-18c2-5030-ab1e-01c44baf94dd",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Tell us about your project",
+        "formDescription": "We reply within one business day.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Company"
+            },
+            {
+              "fieldLabel": "Website"
+            },
+            {
+              "fieldLabel": "Budget",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Under $500"
+                  },
+                  {
+                    "option": "$500 - $2,000"
+                  },
+                  {
+                    "option": "$2,000 - $10,000"
+                  },
+                  {
+                    "option": "$10,000+"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "What do you need?",
+              "fieldType": "textarea",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "respondWithOptions": {
+            "values": {
+              "formSubmittedText": "Thanks! We'll be in touch shortly."
+            }
+          }
+        }
+      },
+      "id": "230a165e-69a0-5f56-aaf4-baaa3ba35631",
+      "name": "Enquiry Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "b4da0d35-7a71-56d0-89df-de6bf869b4f1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Lead: {{ JSON.stringify($json) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You qualify inbound B2B leads for an AI automation agency. Score 0-100 on: clear problem we can solve (automation, AI agents, integrations), budget fit (>= $500 is fit), urgency, company legitimacy (real website/company), decision-maker signals. Tier: Hot >= 70, Warm 40-69, Cold < 40. reply: warm, specific to their message, max 90 words, no prices, end with an invitation to book a call."
+            }
+          ]
+        },
+        "hasOutputParser": true
+      },
+      "id": "e8831dd1-f8c2-53b7-93bc-df5ad0d0e9f1",
+      "name": "Score Lead",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        260,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.3
+        }
+      },
+      "id": "eebe3a6b-6d7d-5076-9a4e-3b88cd5294e8",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        180,
+        220
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_ME",
+          "name": "Google Gemini (free tier)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n  \"score\": 82,\n  \"tier\": \"Hot\",\n  \"summary\": \"Shopify brand wants abandoned-cart + support automation, budget $2k-10k.\",\n  \"service_fit\": \"E-commerce automation\",\n  \"reply\": \"Hi Sara, ...\"\n}",
+        "autoFix": false
+      },
+      "id": "73aa167f-8236-5b4b-86de-8268cc830967",
+      "name": "Lead JSON",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        360,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "submitted_at": "={{ $now.toISO() }}",
+            "name": "={{ $('Enquiry Form').item.json.Name }}",
+            "email": "={{ $('Enquiry Form').item.json.Email }}",
+            "company": "={{ $('Enquiry Form').item.json.Company }}",
+            "budget": "={{ $('Enquiry Form').item.json.Budget }}",
+            "score": "={{ $json.output.score }}",
+            "tier": "={{ $json.output.tier }}",
+            "summary": "={{ $json.output.summary }}",
+            "status": "New"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "submitted_at",
+              "displayName": "submitted_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "budget",
+              "displayName": "budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "score",
+              "displayName": "score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tier",
+              "displayName": "tier",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a0e591d2-76a9-5ea1-b90b-66e55a590591",
+      "name": "Add to CRM Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        560,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Score Lead').item.json.output.tier }}",
+                    "rightValue": "Hot",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Hot"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Score Lead').item.json.output.tier }}",
+                    "rightValue": "Warm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Warm"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Cold"
+        }
+      },
+      "id": "ee0d5360-c2af-58c7-a327-83edf2da7d95",
+      "name": "Route by Tier",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        800,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#sales"
+        },
+        "text": "=:fire: *Hot lead ({{ $('Score Lead').item.json.output.score }}/100)*: {{ $('Enquiry Form').item.json.Name }} ({{ $('Enquiry Form').item.json.Company }}, {{ $('Enquiry Form').item.json.Budget }})\n{{ $('Score Lead').item.json.output.summary }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "141f0e40-a76f-5cef-8396-2ce300fbc669",
+      "name": "Ping Sales",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1060,
+        -160
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_ME",
+          "name": "Slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Enquiry Form').item.json.Email }}",
+        "subject": "=Re: your project enquiry",
+        "emailType": "text",
+        "message": "={{ $('Score Lead').item.json.output.reply }}\n\nBook a 20-minute call: https://cal.com/REPLACE-ME\n\nBest regards",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "f7ebd694-989a-592d-951b-eb16534cae09",
+      "name": "Reply to Lead",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1060,
+        40
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "afd4611a-8fad-5d22-bf03-6416ea9bd29c",
+      "name": "Cold: CRM only",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Enquiry Form": {
+      "main": [
+        [
+          {
+            "node": "Score Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Score Lead",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lead JSON": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Score Lead",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Lead": {
+      "main": [
+        [
+          {
+            "node": "Add to CRM Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add to CRM Sheet": {
+      "main": [
+        [
+          {
+            "node": "Route by Tier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Tier": {
+      "main": [
+        [
+          {
+            "node": "Ping Sales",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reply to Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply to Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cold: CRM only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "portfolio"
+    },
+    {
+      "name": "sales"
+    },
+    {
+      "name": "crm"
+    },
+    {
+      "name": "ai"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

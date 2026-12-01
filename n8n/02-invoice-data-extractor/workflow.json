@@ -1,0 +1,451 @@
+{
+  "name": "02 · Invoice & Receipt Data Extractor → Google Sheets",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Invoice & Receipt Extractor\nInvoices arrive by email as PDFs. Gemini reads them, pulls out vendor, number, dates, tax and total, checks the maths, logs everything to Google Sheets and alerts finance when something needs review.\n\n**Setup:** Gmail, Gemini, Google Sheets (sheet `Invoices`), Slack.",
+        "height": 280,
+        "width": 520,
+        "color": 4
+      },
+      "id": "8d9e21e7-4260-50ca-b8f8-4a8900d59421",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "has:attachment filename:pdf (invoice OR receipt OR bill)"
+        },
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "id": "3ea83550-94a9-51a1-8cd2-063e31c6fe40",
+      "name": "Invoice Email (Gmail)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "attachment_0",
+        "options": {}
+      },
+      "id": "8422a284-7912-5ef7-bc54-d6a8fc246818",
+      "name": "Read PDF Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "text": "={{ ($json.text || '').slice(0, 12000) }}",
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n  \"vendor_name\": \"Acme Supplies Ltd\",\n  \"invoice_number\": \"INV-1042\",\n  \"invoice_date\": \"2026-11-28\",\n  \"due_date\": \"2026-12-28\",\n  \"currency\": \"USD\",\n  \"subtotal\": 1000.0,\n  \"tax_amount\": 170.0,\n  \"total_amount\": 1170.0,\n  \"category\": \"Office supplies\",\n  \"line_items_summary\": \"10x paper boxes, 2x toner\"\n}",
+        "options": {
+          "systemPromptTemplate": "You extract accounting data from invoices and receipts. Use ISO dates (YYYY-MM-DD). Numbers without currency symbols or thousands separators. If a field is not on the document return null; never guess."
+        }
+      },
+      "id": "a95f2fd9-bec9-56b1-88ac-54d51740e5ce",
+      "name": "Extract Invoice Fields",
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "07ff0fcb-0033-5af4-8123-f0d94004897e",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        480,
+        220
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_ME",
+          "name": "Google Gemini (free tier)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Validate each extracted invoice before it reaches the books.\nreturn $input.all().map(item => {\n  const o = item.json.output || {};\n  const issues = [];\n  const sub = Number(o.subtotal) || 0, tax = Number(o.tax_amount) || 0, total = Number(o.total_amount) || 0;\n  if (!o.vendor_name) issues.push('vendor missing');\n  if (!o.invoice_number) issues.push('invoice number missing');\n  if (!total) issues.push('total missing');\n  if (sub && total && Math.abs(sub + tax - total) > 0.01) issues.push(`subtotal + tax (${(sub + tax).toFixed(2)}) != total (${total.toFixed(2)})`);\n  if (o.due_date && new Date(o.due_date) < new Date()) issues.push('already overdue');\n  return { json: { ...o, status: issues.length ? 'NEEDS REVIEW' : 'OK', issues: issues.join('; '),\n                   source_email: $('Invoice Email (Gmail)').item.json.subject, logged_at: new Date().toISOString() } };\n});"
+      },
+      "id": "ca7b7556-245e-56a7-8b5e-d5509b48f7f6",
+      "name": "Check Maths & Flag",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        760,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Invoices"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "logged_at": "={{ $json.logged_at }}",
+            "vendor_name": "={{ $json.vendor_name }}",
+            "invoice_number": "={{ $json.invoice_number }}",
+            "invoice_date": "={{ $json.invoice_date }}",
+            "due_date": "={{ $json.due_date }}",
+            "currency": "={{ $json.currency }}",
+            "subtotal": "={{ $json.subtotal }}",
+            "tax_amount": "={{ $json.tax_amount }}",
+            "total_amount": "={{ $json.total_amount }}",
+            "category": "={{ $json.category }}",
+            "status": "={{ $json.status }}",
+            "issues": "={{ $json.issues }}",
+            "source_email": "={{ $json.source_email }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "logged_at",
+              "displayName": "logged_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "vendor_name",
+              "displayName": "vendor_name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_number",
+              "displayName": "invoice_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "invoice_date",
+              "displayName": "invoice_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "due_date",
+              "displayName": "due_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "subtotal",
+              "displayName": "subtotal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "tax_amount",
+              "displayName": "tax_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total_amount",
+              "displayName": "total_amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "category",
+              "displayName": "category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issues",
+              "displayName": "issues",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source_email",
+              "displayName": "source_email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e65aa11f-9e9d-5bc2-844e-1b1e0e883ae9",
+      "name": "Log to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1000,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $('Check Maths & Flag').item.json.status }}",
+              "rightValue": "NEEDS REVIEW",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "5e871356-580e-5f19-a7c6-1c06f94ccde4",
+      "name": "Needs Review?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#finance"
+        },
+        "text": "=:warning: *Invoice needs review*: {{ $('Check Maths & Flag').item.json.vendor_name }} #{{ $('Check Maths & Flag').item.json.invoice_number }} ({{ $('Check Maths & Flag').item.json.currency }} {{ $('Check Maths & Flag').item.json.total_amount }})\nIssues: {{ $('Check Maths & Flag').item.json.issues }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "0cb672bd-076d-53c5-8f6a-cbe0572bbadf",
+      "name": "Alert Finance",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1480,
+        -100
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_ME",
+          "name": "Slack"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Invoice Email (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Read PDF Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read PDF Text": {
+      "main": [
+        [
+          {
+            "node": "Extract Invoice Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract Invoice Fields",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Invoice Fields": {
+      "main": [
+        [
+          {
+            "node": "Check Maths & Flag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Maths & Flag": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log to Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Needs Review?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Review?": {
+      "main": [
+        [
+          {
+            "node": "Alert Finance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "portfolio"
+    },
+    {
+      "name": "finance"
+    },
+    {
+      "name": "ai"
+    },
+    {
+      "name": "ocr"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

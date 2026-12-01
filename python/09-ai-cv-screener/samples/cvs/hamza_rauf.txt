@@ -1,0 +1,19 @@
+Hamza Rauf
+hamza.rauf@example.com | +92 311 555 0106 | Rawalpindi
+Total experience: 6 years
+
+SUMMARY
+Python engineer specialising in data pipelines and LLM-powered back-office automation.
+
+EXPERIENCE
+Automation Lead - Northgate Retail Group (fictional) | 2022 - present
+- Led a team of three building Python services and Make.com scenarios for order operations.
+- Integrated the Gemini and Claude APIs for invoice extraction (96% field accuracy).
+- Exposed internal REST APIs; deployed on Google Cloud with Docker.
+- Wrote prompt engineering guidelines and evaluation sets for the team.
+
+Data Engineer - Bluefern Analytics (fictional) | 2019 - 2022
+- Built SQL (BigQuery, PostgreSQL) ETL pipelines and dashboards.
+
+SKILLS
+Python, SQL, REST APIs, Gemini, Claude, Make.com, Docker, Google Cloud, prompt engineering

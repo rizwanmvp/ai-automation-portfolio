@@ -1,0 +1,24 @@
+Areeba Qureshi
+Email: areeba.qureshi@example.com | Phone: +92 300 555 0101 | Lahore
+Total experience: 5 years
+
+SUMMARY
+Automation engineer who turns repetitive operations work into reliable Python services and
+n8n workflows. Shipped LLM features in production for two e-commerce brands.
+
+EXPERIENCE
+Senior Automation Engineer - Brightcart Labs (fictional) | 2023 - present
+- Built an order-exception pipeline in Python and n8n that cut manual checks by 70%.
+- Integrated OpenAI and Gemini APIs to classify 4,000 support tickets a month.
+- Designed REST APIs (FastAPI) consumed by the Shopify storefront and the CRM.
+- Containerised services with Docker; scheduled jobs on Google Cloud Run.
+
+Python Developer - Indus Data Works (fictional) | 2021 - 2023
+- Wrote SQL (PostgreSQL) reporting for finance; automated weekly KPI emails.
+- Maintained Zapier flows between Google Sheets and the helpdesk.
+
+SKILLS
+Python, SQL, REST APIs, n8n, Zapier, OpenAI, Gemini, prompt engineering, Docker, Shopify, Google Cloud
+
+EDUCATION
+BS Computer Science - (fictional) Ravi Institute of Technology, 2020

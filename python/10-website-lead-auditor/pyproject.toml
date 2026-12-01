@@ -1,0 +1,16 @@
+[project]
+name = "website-lead-auditor"
+version = "1.0.0"
+description = "Audit store websites for marketing/tech gaps, score the opportunity and draft personalised AI outreach openers."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "httpx>=0.27",
+]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

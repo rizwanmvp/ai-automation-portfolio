@@ -1,0 +1,17 @@
+Sana Iqbal
+sana.iqbal@example.com | +92 302 555 0105 | Faisalabad
+Total experience: 3 years
+
+PROFILE
+Marketing operations specialist who automates e-commerce workflows without code.
+
+EXPERIENCE
+Marketing Ops Specialist - Velvetleaf Home (fictional) | 2023 - present
+- Runs the Shopify store back office: abandoned-cart flows, inventory alerts, review requests.
+- Built 40+ Zapier and Make.com scenarios connecting Shopify, Klaviyo and Google Sheets.
+
+E-commerce Assistant - Saffron Lane Crafts (fictional) | 2022 - 2023
+- Managed product listings and customer email campaigns.
+
+SKILLS
+Zapier, Make.com, Shopify, Google Sheets, Klaviyo, Canva

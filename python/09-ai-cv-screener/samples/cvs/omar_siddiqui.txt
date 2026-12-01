@@ -1,0 +1,18 @@
+Omar Siddiqui
+omar.siddiqui@example.com | +92 345 555 0104 | Lahore
+Total experience: 7 years
+
+SUMMARY
+Java backend engineer with seven years in fintech and logistics platforms.
+
+EXPERIENCE
+Lead Backend Engineer - Crescentpay (fictional) | 2021 - present
+- Designed REST APIs in Java / Spring Boot serving 2M requests a day.
+- Owned the SQL (Oracle, PostgreSQL) data model and migrations.
+- Deployed microservices with Docker and Kubernetes on Google Cloud.
+
+Software Engineer - Hexaroute Logistics (fictional) | 2018 - 2021
+- Built route-planning services in Java; integrated payment gateways.
+
+SKILLS
+Java, Spring Boot, SQL, REST APIs, Docker, Kubernetes, Google Cloud, Kafka

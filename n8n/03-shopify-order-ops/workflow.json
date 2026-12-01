@@ -1,0 +1,442 @@
+{
+  "name": "03 · Shopify Order Ops: AI Risk Check & Owner Alerts",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Shopify Order Ops\nEvery new order is logged to Google Sheets, then Gemini checks it for risk (COD fraud signals, mismatched addresses, unusual quantities). Risky orders go to Slack to be held; normal orders send a short Telegram note to the store owner.\n\n**Setup:** Shopify, Gemini, Sheets (`Orders`), Slack, Telegram.",
+        "height": 300,
+        "width": 540,
+        "color": 4
+      },
+      "id": "c8d6f789-3e20-587f-99ea-fcd134b66ef5",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "topic": "orders/create"
+      },
+      "id": "43d06daf-3a0f-5d70-ac7a-c017a84d577f",
+      "name": "New Shopify Order",
+      "type": "n8n-nodes-base.shopifyTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "shopifyAccessTokenApi": {
+          "id": "REPLACE_ME",
+          "name": "Shopify"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Keep only what ops needs; Shopify payloads are huge.\nreturn $input.all().map(({ json: o }) => {\n  const ship = o.shipping_address || {};\n  const bill = o.billing_address || {};\n  return { json: {\n    order: o.name, created_at: o.created_at, total: Number(o.total_price), currency: o.currency,\n    gateway: (o.payment_gateway_names || []).join(', ') || 'unknown',\n    customer: [o.customer?.first_name, o.customer?.last_name].filter(Boolean).join(' '),\n    email: o.email, phone: ship.phone || o.phone || '',\n    items: (o.line_items || []).map(li => `${li.quantity}x ${li.title}`).join(', '),\n    item_count: (o.line_items || []).reduce((n, li) => n + li.quantity, 0),\n    ship_to: [ship.address1, ship.city, ship.country].filter(Boolean).join(', '),\n    bill_to: [bill.address1, bill.city, bill.country].filter(Boolean).join(', '),\n    customer_orders: o.customer?.orders_count ?? 0, note: o.note || '',\n  } };\n});"
+      },
+      "id": "571bb285-bbac-5f5d-af74-4c78694b37d8",
+      "name": "Shape Order",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Orders"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "order": "={{ $json.order }}",
+            "created_at": "={{ $json.created_at }}",
+            "customer": "={{ $json.customer }}",
+            "email": "={{ $json.email }}",
+            "phone": "={{ $json.phone }}",
+            "items": "={{ $json.items }}",
+            "total": "={{ $json.total }}",
+            "currency": "={{ $json.currency }}",
+            "gateway": "={{ $json.gateway }}",
+            "ship_to": "={{ $json.ship_to }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "order",
+              "displayName": "order",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "created_at",
+              "displayName": "created_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "customer",
+              "displayName": "customer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "items",
+              "displayName": "items",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "total",
+              "displayName": "total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "currency",
+              "displayName": "currency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "gateway",
+              "displayName": "gateway",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ship_to",
+              "displayName": "ship_to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "79ea137b-7527-55e3-b040-5ec1599281e8",
+      "name": "Log Order",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Order: {{ JSON.stringify($('Shape Order').item.json) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You review e-commerce orders for an online store. Assess fraud / failed-delivery risk. Signals: cash on delivery with first-time customer and high value, shipping and billing in different countries, incomplete address or phone, unusually high quantity of one item, suspicious notes. Be calibrated: most orders are LOW."
+            }
+          ]
+        },
+        "hasOutputParser": true
+      },
+      "id": "bd1dbc15-8b5c-59df-9264-7cf6e16feee1",
+      "name": "AI Risk Check",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "21980e25-ec66-5804-8608-54773ce560d4",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        640,
+        220
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_ME",
+          "name": "Google Gemini (free tier)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "fromJson",
+        "jsonSchemaExample": "{\n  \"risk_level\": \"LOW\",\n  \"reasons\": [\n    \"first order\",\n    \"complete address\"\n  ],\n  \"recommended_action\": \"fulfil\",\n  \"owner_summary\": \"Rs 4,500 COD order, 2 items, looks normal.\"\n}",
+        "autoFix": false
+      },
+      "id": "60d1ef27-4379-5d7a-9fe6-aeccb2611840",
+      "name": "Risk JSON",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        820,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.output.risk_level }}",
+              "rightValue": "HIGH",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "0963cba2-bcc9-5a5e-aa24-97c82392bcbc",
+      "name": "High Risk?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1040,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#orders"
+        },
+        "text": "=:rotating_light: *Hold order {{ $('Shape Order').item.json.order }}* ({{ $('Shape Order').item.json.currency }} {{ $('Shape Order').item.json.total }}, {{ $('Shape Order').item.json.gateway }})\nWhy: {{ $json.output.reasons.join(', ') }}\nSuggested: {{ $json.output.recommended_action }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "29bf6782-a987-5012-8711-bc3215d40a02",
+      "name": "Hold Order (Slack)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1280,
+        -120
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_ME",
+          "name": "Slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "REPLACE_WITH_TELEGRAM_CHAT_ID",
+        "text": "=New order {{ $('Shape Order').item.json.order }}: {{ $json.output.owner_summary }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "94b6a214-5640-53e8-ade2-73bb732743a8",
+      "name": "Notify Owner (Telegram)",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1280,
+        120
+      ],
+      "credentials": {
+        "telegramApi": {
+          "id": "REPLACE_ME",
+          "name": "Telegram bot"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New Shopify Order": {
+      "main": [
+        [
+          {
+            "node": "Shape Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Shape Order": {
+      "main": [
+        [
+          {
+            "node": "Log Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Order": {
+      "main": [
+        [
+          {
+            "node": "AI Risk Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Risk Check",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Risk JSON": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Risk Check",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Risk Check": {
+      "main": [
+        [
+          {
+            "node": "High Risk?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "High Risk?": {
+      "main": [
+        [
+          {
+            "node": "Hold Order (Slack)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Owner (Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "portfolio"
+    },
+    {
+      "name": "shopify"
+    },
+    {
+      "name": "ecommerce"
+    },
+    {
+      "name": "ai"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

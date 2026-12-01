@@ -1,0 +1,39 @@
+# Keyword -> account head rules. First match wins, so keep specific rules on top.
+# direction: in (money received) | out (money paid) | any
+rules:
+  - account: Advance Tax (WHT Deducted)
+    direction: out
+    keywords: ["WHT ON PROFIT", "TAX DEDUCTED AT SOURCE"]
+  - account: Withholding Tax Payable
+    direction: out
+    keywords: ["WHT CPR"]
+  - account: Sales Tax Payable (PRA)
+    direction: out
+    keywords: ["PRA SALES TAX", "SRB SALES TAX"]
+  - account: Bank Charges
+    direction: out
+    keywords: ["SMS ALERT", "FED ON CHARGES", "SERVICE CHARGE", "CHEQUE BOOK"]
+  - account: Other Income
+    direction: in
+    keywords: ["PROFIT ON PLS", "PROFIT ON SAVING"]
+  - account: Director's Loan
+    direction: in
+    keywords: ["DIRECTOR"]
+  - account: Service Revenue
+    direction: in
+    keywords: ["IBFT IN", "CHQ DEP", "INV-"]
+  - account: Salaries & Wages
+    direction: out
+    keywords: ["PAYROLL", "SALARY"]
+  - account: Office Rent
+    direction: out
+    keywords: ["RENT"]
+  - account: Utilities
+    direction: out
+    keywords: ["ELEC BILL", "GAS BILL", "WATER BILL"]
+  - account: Internet & Telecom
+    direction: out
+    keywords: ["INTERNET", "MOBILE BILL"]
+  - account: Fuel
+    direction: out
+    keywords: ["FUEL"]

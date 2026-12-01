@@ -1,0 +1,18 @@
+Daniyal Farooqi
+daniyal.f@example.com | +92 321 555 0102 | Karachi
+Total experience: 4 years
+
+PROFILE
+Backend developer focused on integrations and internal tools.
+
+EXPERIENCE
+Backend Developer - Portline Freight (fictional) | 2022 - present
+- Built REST APIs in Python (Django REST Framework) for shipment tracking.
+- Optimised SQL queries on MySQL, reducing report time from 9 minutes to 40 seconds.
+- Automated invoice notifications with Zapier and webhooks.
+
+Junior Developer - Tidewater Software (fictional) | 2021 - 2022
+- Maintained Python scripts and cron jobs; packaged them with Docker.
+
+SKILLS
+Python, Django, SQL, REST APIs, Zapier, Docker, Git, Linux

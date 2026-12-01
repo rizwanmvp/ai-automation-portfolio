@@ -1,0 +1,32 @@
+{
+  "company": "Crestline Digital Studio (Pvt) Ltd (fictional)",
+  "currency": "PKR",
+  "bank_account": "Bank",
+  "opening_equity_account": "Opening Balance Equity",
+  "accounts": [
+    {"name": "Bank", "type": "Asset"},
+    {"name": "Advance Tax (WHT Deducted)", "type": "Asset"},
+    {"name": "Security Deposits", "type": "Asset"},
+    {"name": "Computer Equipment", "type": "Asset"},
+    {"name": "Withholding Tax Payable", "type": "Liability"},
+    {"name": "Sales Tax Payable (PRA)", "type": "Liability"},
+    {"name": "Director's Loan", "type": "Liability"},
+    {"name": "Opening Balance Equity", "type": "Equity"},
+    {"name": "Owner's Drawings", "type": "Equity"},
+    {"name": "Service Revenue", "type": "Income"},
+    {"name": "Other Income", "type": "Income"},
+    {"name": "Salaries & Wages", "type": "Expense"},
+    {"name": "Office Rent", "type": "Expense"},
+    {"name": "Utilities", "type": "Expense"},
+    {"name": "Internet & Telecom", "type": "Expense"},
+    {"name": "Software Subscriptions", "type": "Expense"},
+    {"name": "Bank Charges", "type": "Expense"},
+    {"name": "Travel & Conveyance", "type": "Expense"},
+    {"name": "Fuel", "type": "Expense"},
+    {"name": "Meals & Entertainment", "type": "Expense"},
+    {"name": "Professional Fees", "type": "Expense"},
+    {"name": "Advertising & Marketing", "type": "Expense"},
+    {"name": "Office Supplies", "type": "Expense"},
+    {"name": "Repairs & Maintenance", "type": "Expense"}
+  ]
+}

@@ -1,0 +1,233 @@
+{
+  "name": "07 · AI Customer Support Agent (Chat, FAQ Sheet, Human Hand-off)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## AI Customer Support Agent\nA chat widget for your website. The agent answers from your FAQ / policy sheet (no made-up answers), remembers the conversation, and hands off to a human on Slack when it cannot help or the customer asks for a person.\n\n**Setup:** Gemini, Google Sheets (`FAQ` with columns question, answer), Slack. Embed with n8n's `@n8n/chat` widget.",
+        "height": 300,
+        "width": 560,
+        "color": 4
+      },
+      "id": "51fe3529-264c-5ff1-8c5d-79f07783bcc5",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "public": true,
+        "mode": "hostedChat",
+        "initialMessages": "Hi! I'm the virtual assistant. Ask me about orders, shipping, returns or our services.",
+        "options": {
+          "title": "Support",
+          "subtitle": "Usually answers instantly",
+          "inputPlaceholder": "Type your question..."
+        }
+      },
+      "id": "68b2a72f-5032-5a30-a9fe-b685ddeea6e7",
+      "name": "Website Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "2c07ffc9-a8e8-5fff-b413-fc96a4282e84"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are the customer support assistant for {{COMPANY}}.\nRules:\n1. Always call the FAQ tool first and answer ONLY from what it returns. If the answer is not there, say so.\n2. Never invent prices, delivery dates, discounts or policies.\n3. If the customer is angry, asks for a human, or you cannot answer after one FAQ lookup, call the 'escalate_to_human' tool with a short summary, then tell them a team member will reply soon.\n4. Be warm and brief (max 80 words). Reply in the customer's language.",
+          "maxIterations": 6
+        }
+      },
+      "id": "c85c0cc1-f59d-51fc-8b5f-6436fecccdb7",
+      "name": "Support Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        300,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "ca735813-24e3-533c-8350-f4ad2c6eb863",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        160,
+        240
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_ME",
+          "name": "Google Gemini (free tier)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "id": "f8fd8f14-659e-5584-95b9-bf2a54781680",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        320,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Returns all FAQ rows (question, answer) for the business. Call this before answering any question.",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "FAQ"
+        },
+        "options": {}
+      },
+      "id": "d0c90fef-9534-58b4-8d12-0e4ff06a25bb",
+      "name": "FAQ Lookup",
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        480,
+        240
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_ME",
+          "name": "Google Sheets"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Escalate the conversation to a human agent. Input: a one-paragraph summary of the customer's issue and any order number or email they gave.",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#support"
+        },
+        "text": "=:raising_hand: *Chat needs a human*\n{{ $fromAI('summary', 'Summary of the issue, order number and contact details if given') }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "4bb82a6e-0583-564d-aa59-ba154c6b26c6",
+      "name": "escalate_to_human",
+      "type": "n8n-nodes-base.slackTool",
+      "typeVersion": 2.3,
+      "position": [
+        640,
+        240
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_ME",
+          "name": "Slack"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Website Chat": {
+      "main": [
+        [
+          {
+            "node": "Support Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Support Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Support Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "FAQ Lookup": {
+      "ai_tool": [
+        [
+          {
+            "node": "Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "escalate_to_human": {
+      "ai_tool": [
+        [
+          {
+            "node": "Support Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "portfolio"
+    },
+    {
+      "name": "support"
+    },
+    {
+      "name": "agent"
+    },
+    {
+      "name": "ai"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

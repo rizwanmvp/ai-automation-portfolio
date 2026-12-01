@@ -1,0 +1,18 @@
+Mehwish Tariq
+mehwish.tariq@example.com | +92 333 555 0103 | Islamabad
+Total experience: 2 years
+
+ABOUT
+Self-taught developer building chatbots and AI writing tools.
+
+EXPERIENCE
+AI Developer (freelance) | 2024 - present
+- Built customer-support chatbots in Python with the OpenAI API and prompt engineering.
+- Created a product-description generator for small online sellers.
+
+Content Associate - Quillnest Media (fictional) | 2021 - 2022
+
+Career gap: 2022 - 2024 (family relocation; completed online Python courses during this time).
+
+SKILLS
+Python, OpenAI API, prompt engineering, Streamlit, Google Sheets

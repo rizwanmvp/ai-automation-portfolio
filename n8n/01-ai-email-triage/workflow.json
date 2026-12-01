@@ -1,0 +1,530 @@
+{
+  "name": "01 · AI Email Triage & Auto-Draft Replies",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## AI Email Triage & Auto-Draft Replies\nEvery minute: read new unread emails, let Gemini classify them, label them, draft replies for leads & support (as **drafts**, a human still hits send), and ping the right Slack channel.\n\n**Setup:** connect Gmail, Gemini (free key), Slack. Replace the label IDs in the *Label* nodes with your own.",
+        "height": 300,
+        "width": 520,
+        "color": 4
+      },
+      "id": "74544e52-8947-5aa7-a41b-ccd4022eea11",
+      "name": "Note 0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -40,
+        -380
+      ]
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "labelIds": [
+            "INBOX"
+          ],
+          "readStatus": "unread"
+        },
+        "options": {}
+      },
+      "id": "41a2d31a-920e-5f51-b36c-9c94eeae27c7",
+      "name": "New Email (Gmail)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputText": "=From: {{ $json.from.text }}\nSubject: {{ $json.subject }}\n\n{{ ($json.text || '').slice(0, 4000) }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "sales_lead",
+              "description": "Someone interested in buying, asking for a quote, pricing, demo or partnership."
+            },
+            {
+              "category": "support",
+              "description": "An existing customer with a question, problem, complaint or order issue."
+            },
+            {
+              "category": "billing",
+              "description": "Invoices, receipts, payment confirmations, payment reminders, refunds."
+            },
+            {
+              "category": "spam_promo",
+              "description": "Newsletters, marketing, cold sales pitches, automated notifications."
+            },
+            {
+              "category": "other",
+              "description": "Anything else that needs a human to look at it."
+            }
+          ]
+        },
+        "options": {
+          "fallback": "other",
+          "systemPromptTemplate": "You triage a small business inbox. Classify the email into exactly one category. Judge by intent, not keywords."
+        }
+      },
+      "id": "56d334a0-3f29-5af2-9558-8b262d3053dd",
+      "name": "Classify Email",
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "id": "065706b7-e4fa-57fa-8d6f-47cdede29da9",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        240,
+        220
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_ME",
+          "name": "Google Gemini (free tier)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('New Email (Gmail)').item.json.id }}",
+        "labelIds": [
+          "Label_LEADS"
+        ]
+      },
+      "id": "cad09a69-fd08-5f0e-9d25-55cc3a22c02d",
+      "name": "Label: Lead",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        -260
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('New Email (Gmail)').item.json.id }}",
+        "labelIds": [
+          "Label_SUPPORT"
+        ]
+      },
+      "id": "4da9fbea-2bf0-5f6a-98c8-6fd1045b6dce",
+      "name": "Label: Support",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        -100
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('New Email (Gmail)').item.json.id }}",
+        "labelIds": [
+          "Label_BILLING"
+        ]
+      },
+      "id": "a56753a9-3c2d-55f4-bfe6-6d2a254a8e90",
+      "name": "Label: Billing",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        60
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('New Email (Gmail)').item.json.id }}",
+        "labelIds": [
+          "Label_PROMO"
+        ]
+      },
+      "id": "a65cefbf-9fe9-5e9c-97f0-2127c5de7f7c",
+      "name": "Label: Promo",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        220
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "addLabels",
+        "messageId": "={{ $('New Email (Gmail)').item.json.id }}",
+        "labelIds": [
+          "Label_REVIEW"
+        ]
+      },
+      "id": "dea45d0f-4898-5834-bbc1-aefd71a2b3b7",
+      "name": "Label: Needs Human",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        560,
+        380
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write a reply to this email.\n\nFrom: {{ $('New Email (Gmail)').item.json.from.text }}\nSubject: {{ $('New Email (Gmail)').item.json.subject }}\n\n{{ ($('New Email (Gmail)').item.json.text || '').slice(0, 4000) }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are the friendly, concise assistant of a small business. Reply in the sender's language. Max 120 words. Answer what you can, ask at most 2 clarifying questions, never invent prices, dates or policies: write [CONFIRM: ...] where a human must fill something in. Plain text, no subject line, sign off as 'The Team'."
+            }
+          ]
+        }
+      },
+      "id": "a81ef2df-8daa-56cd-bf2a-3e0ad27b820b",
+      "name": "Draft Reply",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.7,
+      "position": [
+        820,
+        -180
+      ]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.5
+        }
+      },
+      "id": "3c91bd3f-7b84-576a-8caf-816a5c864c79",
+      "name": "Gemini (writer)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        820,
+        40
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "REPLACE_ME",
+          "name": "Google Gemini (free tier)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "subject": "=Re: {{ $('New Email (Gmail)').item.json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.text }}",
+        "options": {
+          "threadId": "={{ $('New Email (Gmail)').item.json.threadId }}",
+          "sendTo": "={{ $('New Email (Gmail)').item.json.from.value[0].address }}"
+        }
+      },
+      "id": "fa22144f-8968-58d1-8a3b-2f61264053c7",
+      "name": "Save as Gmail Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1120,
+        -180
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#sales"
+        },
+        "text": "=:incoming_envelope: *New lead email* from {{ $('New Email (Gmail)').item.json.from.text }}\n*Subject:* {{ $('New Email (Gmail)').item.json.subject }}\nA reply draft is waiting in Gmail.",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "e5b2edcb-9b92-5e08-b788-396f11115e62",
+      "name": "Alert #sales",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        820,
+        -380
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_ME",
+          "name": "Slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#finance"
+        },
+        "text": "=:receipt: *Billing email* from {{ $('New Email (Gmail)').item.json.from.text }}: {{ $('New Email (Gmail)').item.json.subject }}",
+        "otherOptions": {
+          "includeLinkToWorkflow": false
+        }
+      },
+      "id": "883975f1-a7b4-5c74-bfa1-360327453a26",
+      "name": "Alert #finance",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        820,
+        220
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_ME",
+          "name": "Slack"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "markAsRead",
+        "messageId": "={{ $('New Email (Gmail)').item.json.id }}"
+      },
+      "id": "69b5269e-6224-550b-b7c2-9d50b4222da3",
+      "name": "Mark Promo as Read",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        820,
+        400
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_ME",
+          "name": "Gmail"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New Email (Gmail)": {
+      "main": [
+        [
+          {
+            "node": "Classify Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Classify Email",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify Email": {
+      "main": [
+        [
+          {
+            "node": "Label: Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label: Support",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label: Billing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label: Promo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Label: Needs Human",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label: Lead": {
+      "main": [
+        [
+          {
+            "node": "Draft Reply",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alert #sales",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label: Support": {
+      "main": [
+        [
+          {
+            "node": "Draft Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini (writer)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Draft Reply",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft Reply": {
+      "main": [
+        [
+          {
+            "node": "Save as Gmail Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label: Billing": {
+      "main": [
+        [
+          {
+            "node": "Alert #finance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Label: Promo": {
+      "main": [
+        [
+          {
+            "node": "Mark Promo as Read",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "portfolio"
+    },
+    {
+      "name": "gmail"
+    },
+    {
+      "name": "ai"
+    }
+  ],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
