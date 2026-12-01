@@ -4,6 +4,8 @@
 
 **Platform:** n8n (self-hosted or cloud) · **AI:** Google Gemini (free tier works) · **Nodes:** 8
 
+![Workflow in the n8n editor](canvas.png)
+
 ## The problem
 Someone retypes vendor, invoice number, dates, tax and totals from PDF invoices into a sheet or accounting tool. It is slow and error-prone, and overdue bills get missed.
 

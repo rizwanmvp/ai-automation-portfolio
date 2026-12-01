@@ -32,7 +32,7 @@ def test_retries_on_429_then_succeeds() -> None:
     body = json.loads(calls[0].content)
     assert calls[0].headers["x-goog-api-key"] == "test-key"
     assert body["generationConfig"]["responseMimeType"] == "application/json"
-    assert "gemini-2.5-flash:generateContent" in str(calls[0].url)
+    assert "gemini-flash-latest:generateContent" in str(calls[0].url)
 
 
 def test_non_retryable_error_raises_immediately() -> None:

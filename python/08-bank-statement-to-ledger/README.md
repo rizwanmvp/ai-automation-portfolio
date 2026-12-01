@@ -69,7 +69,7 @@ Output lands in `output/ledger_<statement>.xlsx` and `output/ledger_<statement>_
 | Env var | Required | Default | Description |
 |---|---|---|---|
 | `GEMINI_API_KEY` | No (demo without it) | - | Google AI Studio key (free tier works) |
-| `GEMINI_MODEL` | No | `gemini-2.5-flash` | Any Gemini model that supports JSON mode |
+| `GEMINI_MODEL` | No | `gemini-flash-latest` | Any Gemini model that supports JSON mode |
 
 ## Sample output
 

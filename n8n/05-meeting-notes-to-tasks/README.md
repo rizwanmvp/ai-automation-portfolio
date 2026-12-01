@@ -4,6 +4,8 @@
 
 **Platform:** n8n (self-hosted or cloud) · **AI:** Google Gemini (free tier works) · **Nodes:** 8
 
+![Workflow in the n8n editor](canvas.png)
+
 ## The problem
 After every meeting someone has to write notes, chase action items and email a recap. When nobody does it, tasks fall through the cracks.
 

@@ -4,6 +4,8 @@
 
 **Platform:** n8n (self-hosted or cloud) · **AI:** Google Gemini (free tier works) · **Nodes:** 9
 
+![Workflow in the n8n editor](canvas.png)
+
 ## The problem
 Inbound leads sit in an inbox for hours. Sales wastes time on poor-fit enquiries, and good leads go to faster competitors.
 

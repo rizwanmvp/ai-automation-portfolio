@@ -19,7 +19,7 @@ from typing import Any, Protocol
 import httpx
 
 API_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-flash-latest"
 RETRYABLE_STATUS = {429, 500, 502, 503, 504}
 
 log = logging.getLogger(__name__)

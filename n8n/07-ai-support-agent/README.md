@@ -4,6 +4,8 @@
 
 **Platform:** n8n (self-hosted or cloud) · **AI:** Google Gemini (free tier works) · **Nodes:** 6
 
+![Workflow in the n8n editor](canvas.png)
+
 ## The problem
 Customers ask the same 20 questions all day. Hiring for 24/7 cover is expensive, and generic chatbots make up answers.
 

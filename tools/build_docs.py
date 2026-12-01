@@ -141,7 +141,8 @@ def branch_names(node):
         out = [r.get("outputKey", f"rule {i}") for i, r in enumerate(p.get("rules", {}).get("values", []))]
         return out + [p.get("options", {}).get("renameFallbackOutput", "fallback")]
     if t == "textClassifier":
-        return [c["category"] for c in p["categories"]["categories"]]
+        cats = [c["category"] for c in p["categories"]["categories"]]
+        return cats + (["other"] if p.get("options", {}).get("fallback") == "other" else [])
     return None
 
 
@@ -153,6 +154,8 @@ def readme(slug, wf, d):
 > {d['pitch']}
 
 **Platform:** n8n (self-hosted or cloud) · **AI:** Google Gemini (free tier works) · **Nodes:** {len(nodes)}
+
+![Workflow in the n8n editor](canvas.png)
 
 ## The problem
 {d['problem']}

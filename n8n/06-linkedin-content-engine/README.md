@@ -4,6 +4,8 @@
 
 **Platform:** n8n (self-hosted or cloud) · **AI:** Google Gemini (free tier works) · **Nodes:** 10
 
+![Workflow in the n8n editor](canvas.png)
+
 ## The problem
 Consistent posting builds pipeline, but finding a topic and writing a post every day takes 45+ minutes, so it gets skipped.
 

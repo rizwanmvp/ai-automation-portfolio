@@ -4,6 +4,8 @@
 
 **Platform:** n8n (self-hosted or cloud) · **AI:** Google Gemini (free tier works) · **Nodes:** 14
 
+![Workflow in the n8n editor](canvas.png)
+
 ## The problem
 Owners and small teams lose 1-2 hours a day reading, sorting and answering routine email. Leads wait hours for a reply and go cold.
 

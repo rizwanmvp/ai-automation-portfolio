@@ -51,7 +51,8 @@ Each project solves a task that small businesses and e-commerce brands repeat ev
 
 ## Quality checks
 - `tools/validate_n8n.js` runs every workflow through n8n's own parameter validation: node versions, unknown or missing required parameters, and broken connections. All 7 workflows pass and import cleanly into n8n 2.48.6.
-- Python tools ship with pytest suites that run offline.
+- Python tools ship with pytest suites that run offline, and have been run end-to-end against live Gemini (`gemini-flash-latest`).
+- Each workflow folder includes a screenshot of the real n8n canvas (`canvas.png`).
 - `tools/build_workflows.py` generates the workflow JSON from one source, so layout, credentials and the AI model are consistent across workflows.
 
 ## Work with me

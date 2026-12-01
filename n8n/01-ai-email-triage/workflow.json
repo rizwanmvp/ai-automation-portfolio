@@ -70,10 +70,6 @@
             {
               "category": "spam_promo",
               "description": "Newsletters, marketing, cold sales pitches, automated notifications."
-            },
-            {
-              "category": "other",
-              "description": "Anything else that needs a human to look at it."
             }
           ]
         },
@@ -93,7 +89,7 @@
     },
     {
       "parameters": {
-        "modelName": "models/gemini-2.5-flash",
+        "modelName": "models/gemini-flash-latest",
         "options": {
           "temperature": 0
         }
@@ -251,7 +247,7 @@
     },
     {
       "parameters": {
-        "modelName": "models/gemini-2.5-flash",
+        "modelName": "models/gemini-flash-latest",
         "options": {
           "temperature": 0.5
         }

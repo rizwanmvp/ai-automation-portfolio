@@ -8,7 +8,7 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1] / "n8n"
-GEMINI_MODEL = "models/gemini-2.5-flash"
+GEMINI_MODEL = "models/gemini-flash-latest"
 CRED = {
     "gemini": {"googlePalmApi": {"id": "REPLACE_ME", "name": "Google Gemini (free tier)"}},
     "gmail": {"gmailOAuth2": {"id": "REPLACE_ME", "name": "Gmail"}},
@@ -121,8 +121,7 @@ def wf01():
             {"category": "sales_lead", "description": "Someone interested in buying, asking for a quote, pricing, demo or partnership."},
             {"category": "support", "description": "An existing customer with a question, problem, complaint or order issue."},
             {"category": "billing", "description": "Invoices, receipts, payment confirmations, payment reminders, refunds."},
-            {"category": "spam_promo", "description": "Newsletters, marketing, cold sales pitches, automated notifications."},
-            {"category": "other", "description": "Anything else that needs a human to look at it."}]},
+            {"category": "spam_promo", "description": "Newsletters, marketing, cold sales pitches, automated notifications."}]},
         "options": {"fallback": "other",
                     "systemPromptTemplate": "You triage a small business inbox. Classify the email into exactly one category. Judge by intent, not keywords."}})
     w.link(t, c)
@@ -415,24 +414,24 @@ return [{ json: { stories: items.map((a, i) => `${i + 1}. ${a.title} | ${a.link}
     w.gemini("Gemini", 580, 220, wr, 0.8)
     parser(w, "Post JSON", 760, 220, wr, {"story_title": "...", "source_url": "https://...", "post": "...",
                                           "alt_hooks": ["...", "..."]})
-    sh = sheet_append(w, "Save Draft to Sheet", 900, 0, "Content", {
+    sh = sheet_append(w, "Save Draft to Sheet", 1020, 0, "Content", {
         "date": "={{ $today.toISODate() }}", "story": "={{ $json.output.story_title }}",
         "source": "={{ $json.output.source_url }}", "post": "={{ $json.output.post }}", "status": "Pending approval"})
     w.link(wr, sh)
-    ap = w.node("Ask for Approval", "n8n-nodes-base.gmail", 2.1, 1120, 0, {
+    ap = w.node("Ask for Approval", "n8n-nodes-base.gmail", 2.1, 1240, 0, {
         "operation": "sendAndWait", "sendTo": "REPLACE_ME@yourcompany.com",
         "subject": "=Approve today's LinkedIn post? ({{ $('Write Post').item.json.output.story_title }})",
         "message": "={{ $('Write Post').item.json.output.post }}\n\nSource: {{ $('Write Post').item.json.output.source_url }}",
         "approvalOptions": {"values": {"approvalType": "double"}},
         "options": {"limitWaitTime": {"values": {"resumeAmount": 8, "resumeUnit": "hours"}}}}, "gmail")
     w.link(sh, ap)
-    ok = w.node("Approved?", "n8n-nodes-base.if", 2.2, 1340, 0, {
+    ok = w.node("Approved?", "n8n-nodes-base.if", 2.2, 1460, 0, {
         "conditions": {"options": {"caseSensitive": True, "leftValue": "", "typeValidation": "loose", "version": 2},
                        "conditions": [{"id": "c1", "leftValue": "={{ $json.data.approved }}", "rightValue": "",
                                        "operator": {"type": "boolean", "operation": "true", "singleValue": True}}],
                        "combinator": "and"}, "options": {}})
     w.link(ap, ok)
-    li = w.node("Publish to LinkedIn", "n8n-nodes-base.linkedIn", 1, 1560, -80, {
+    li = w.node("Publish to LinkedIn", "n8n-nodes-base.linkedIn", 1, 1680, -80, {
         "person": "REPLACE_WITH_LINKEDIN_PERSON_ID", "text": "={{ $('Write Post').item.json.output.post }}",
         "additionalFields": {}}, "linkedin")
     w.link(ok, li, out=0)

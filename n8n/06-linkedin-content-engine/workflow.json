@@ -88,7 +88,7 @@
     },
     {
       "parameters": {
-        "modelName": "models/gemini-2.5-flash",
+        "modelName": "models/gemini-flash-latest",
         "options": {
           "temperature": 0.8
         }
@@ -201,7 +201,7 @@
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.7,
       "position": [
-        900,
+        1020,
         0
       ],
       "credentials": {
@@ -236,7 +236,7 @@
       "type": "n8n-nodes-base.gmail",
       "typeVersion": 2.1,
       "position": [
-        1120,
+        1240,
         0
       ],
       "credentials": {
@@ -276,7 +276,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
+        1460,
         0
       ]
     },
@@ -291,7 +291,7 @@
       "type": "n8n-nodes-base.linkedIn",
       "typeVersion": 1,
       "position": [
-        1560,
+        1680,
         -80
       ],
       "credentials": {

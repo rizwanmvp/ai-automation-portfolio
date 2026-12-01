@@ -62,7 +62,7 @@ Input CSV needs a `url` column; `company` is optional (the domain is used if mis
 | Env var | Required | Default | Description |
 |---|---|---|---|
 | `GEMINI_API_KEY` | No (template opener without it) | - | Google AI Studio key (free tier works) |
-| `GEMINI_MODEL` | No | `gemini-2.5-flash` | Any Gemini model that supports JSON mode |
+| `GEMINI_MODEL` | No | `gemini-flash-latest` | Any Gemini model that supports JSON mode |
 | `PAGESPEED_API_KEY` | No | - | Google PageSpeed Insights API key; speed check is skipped if empty |
 
 ## Sample output

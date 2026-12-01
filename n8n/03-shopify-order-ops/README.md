@@ -4,6 +4,8 @@
 
 **Platform:** n8n (self-hosted or cloud) · **AI:** Google Gemini (free tier works) · **Nodes:** 9
 
+![Workflow in the n8n editor](canvas.png)
+
 ## The problem
 Stores (especially cash-on-delivery markets) lose money on fake or failed-delivery orders, and owners spend time scanning each order by hand.
 
